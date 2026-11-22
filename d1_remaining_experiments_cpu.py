@@ -347,6 +347,11 @@ def main():
             else:
                 bad_epochs += 1
 
+            # Recheck after validation and checkpoint I/O so no next epoch starts
+            # when those operations have carried the fit past its wall-clock budget.
+            if time.perf_counter() - start_wall >= args.max_minutes * 60:
+                stop_reason = "clock"
+
             if stop_reason == "clock":
                 break
             if bad_epochs >= args.patience:

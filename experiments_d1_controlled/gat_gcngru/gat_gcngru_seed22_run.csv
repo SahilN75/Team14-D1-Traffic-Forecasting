@@ -1,0 +1,2 @@
+seed,n_train,n_validation,epochs,updates,stop_reason,elapsed_s,cpu_s,peak_mem_mb,threads,workers,trainable_params,best_validation_mae_scaled,best_epoch,graph_edges
+22,3995,285,30,3750,epochs,862.421,4681.328,3198.93,10,0,19203,0.3976816236972809,26,1722

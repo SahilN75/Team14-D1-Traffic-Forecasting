@@ -1,185 +1,166 @@
-# Diffusion Convolutional Recurrent Neural Network: Data-Driven Traffic Forecasting
+﻿# Team 14 - Card D1: Deep Learning Traffic Forecasting
 
-![Diffusion Convolutional Recurrent Neural Network](figures/model_architecture.jpg "Model Architecture")
+## 1. Project Overview
 
-This is a TensorFlow implementation of Diffusion Convolutional Recurrent Neural Network in the following paper: \
-Yaguang Li, Rose Yu, Cyrus Shahabi, Yan Liu, [Diffusion Convolutional Recurrent Neural Network: Data-Driven Traffic Forecasting](https://arxiv.org/abs/1707.01926), ICLR 2018.
+This project investigates deep learning approaches for traffic-speed forecasting using the METR-LA dataset. It evaluates graph-based models, recurrent neural networks, attention mechanisms, statistical baselines and prediction fusion.
 
-## Requirements
+The objective is to forecast traffic conditions at three future horizons: 15, 30 and 60 minutes.
 
-- scipy>=0.19.0
-- numpy>=1.12.1
-- pandas>=0.19.2
-- pyaml
-- statsmodels
-- tensorflow>=1.3.0
+## 2. Dataset and Experimental Protocol
 
-Dependency can be installed using the following command:
+- Dataset: METR-LA
+- Sensors: 207
+- Sampling interval: 5 minutes
+- Input history: 12 time steps (60 minutes)
+- Forecast horizons: 3, 6 and 12 time steps (15, 30 and 60 minutes)
+- Input features: normalized traffic speed and observation mask
 
-```bash
-pip install -r requirements.txt
-```
+### Official D1 split
 
-### Environment update
+| Partition | Issue times |
+|---|---:|
+| Training | 3,995 |
+| Validation | 285 |
+| Test | 571 |
+| Total | 4,851 |
 
-You can install the environment using conda.
+Split files are stored in the `split_ids/` directory. The partitions were checked for overlap and have zero overlapping issue IDs.
 
-#### 1. Create an environment to install dcrnn
+Normalization statistics are derived from training data. The test partition remains unscored and is reserved for final evaluation.
 
-a. GPU
+## 3. Models and Experiments
 
-```bash
-conda env create -f env.gpu.yml
-```
+The project includes the following experiment families:
 
-b. CPU
+- Historical Average baseline
+- ARIMA statistical forecasting baseline
+- GCN-GRU
+- Shared Sensor LSTM
+- CNN
+- Graph Attention
+- Attention Ablation
+- Integrated GAT-GCN-GRU
+- Weighted prediction fusion
 
-```bash
-conda env create -f env.cpu.yml
-```
+### 3.1 Shared Sensor LSTM
 
-#### 2. Activate the environment
+The LSTM uses shared weights to process each sensor independently. It receives a 12-step input sequence containing normalized traffic speed and an observation mask.
 
-```bash
-conda activate dcrnn
-```
+- Hidden dimension: 32
+- Batch size: 16
+- Optimizer: Adam
+- Learning rate: 0.001
+- Random seed: 22
+- Early stopping patience: 5 epochs
+- Maximum training duration: 30 minutes
 
-## Data Preparation
+### 3.2 Integrated GAT-GCN-GRU
 
-The traffic data files for Los Angeles (METR-LA) and the Bay Area (PEMS-BAY), i.e., `metr-la.h5` and `pems-bay.h5`, are available at [Google Drive](https://drive.google.com/open?id=10FOTa6HXPqX8Pf5WRoRwcFnW9BrNZEIX) or [Baidu Yun](https://pan.baidu.com/s/14Yy9isAIZYdU__OYEQGa_g), and should be
-put into the `data/` folder.
-The `*.h5` files store the data in `panads.DataFrame` using the `HDF5` file format. Here is an example:
+This architecture combines dynamic graph attention with graph feature transformation and temporal modelling using a GRU.
 
-|                     | sensor_0 | sensor_1 | sensor_2 | sensor_n |
-| :-----------------: | :------: | :------: | :------: | :------: |
-| 2018/01/01 00:00:00 |   60.0   |   65.0   |   70.0   |   ...    |
-| 2018/01/01 00:05:00 |   61.0   |   64.0   |   65.0   |   ...    |
-| 2018/01/01 00:10:00 |   63.0   |   65.0   |   60.0   |   ...    |
-|         ...         |   ...    |   ...    |   ...    |   ...    |
+Its main stages are:
+1. Dynamic graph attention at each input time step.
+2. Graph feature transformation using a linear layer and ReLU.
+3. Temporal modelling using a GRU.
+4. Prediction of traffic speed at three future horizons.
 
-Here is an article about [Using HDF5 with Python](https://medium.com/@jerilkuriakose/using-hdf5-with-python-6c5242d08773).
+- Attention dimension: 16
+- Graph feature dimension: 32
+- GRU hidden dimension: 64
+- Batch size: 32
+- Optimizer: Adam
+- Learning rate: 0.001
+- Random seed: 22
+- Maximum training duration: 30 minutes
+- Early stopping patience: 5 epochs
 
-Run the following commands to generate train/test/val dataset at `data/{METR-LA,PEMS-BAY}/{train,val,test}.npz`.
+## 4. Validation Results
 
-```bash
-# Create data directories
-mkdir -p data/{METR-LA,PEMS-BAY}
+The following results report validation Mean Absolute Error (MAE) in original traffic-speed units. Lower MAE indicates lower prediction error.
 
-# METR-LA
-python -m scripts.generate_training_data --output_dir=data/METR-LA --traffic_df_filename=data/metr-la.h5
+| Model | 15 min MAE | 30 min MAE | 60 min MAE |
+|---|---:|---:|---:|
+| GCN-GRU | 3.7748 | 4.1269 | 4.6517 |
+| Controlled Shared LSTM | 2.9007 | 3.4469 | 4.1910 |
+| Integrated GAT-GCN-GRU | 3.2064 | 3.6701 | 4.3367 |
 
-# PEMS-BAY
-python -m scripts.generate_training_data --output_dir=data/PEMS-BAY --traffic_df_filename=data/pems-bay.h5
-```
+These results are from validation-only evaluations. The controlled LSTM and integrated GAT-GCN-GRU checkpoints were evaluated without retraining.
 
-## Graph Construction
+### 4.1 Prediction Fusion
 
-As the currently implementation is based on pre-calculated road network distances between sensors, it currently only
-supports sensor ids in Los Angeles (see `data/sensor_graph/sensor_info_201206.csv`).
+A separate validation-only experiment evaluated weighted fusion of the earlier GCN-GRU and shared LSTM checkpoints.
 
-```bash
-python -m scripts.gen_adj_mx  --sensor_ids_filename=data/sensor_graph/graph_sensor_ids.txt --normalized_k=0.1\
-    --output_pkl_filename=data/sensor_graph/adj_mx.pkl
-```
+The fusion equation is:
 
-Besides, the locations of sensors in Los Angeles, i.e., METR-LA, are available at [data/sensor_graph/graph_sensor_locations.csv](https://github.com/liyaguang/DCRNN/blob/master/data/sensor_graph/graph_sensor_locations.csv), and the locations of sensors in PEMS-BAY are available at [data/sensor_graph/graph_sensor_locations_bay.csv](https://github.com/liyaguang/DCRNN/blob/master/data/sensor_graph/graph_sensor_locations_bay.csv).
+`Y_fusion = alpha * Y_GCN-GRU + (1 - alpha) * Y_LSTM`
 
-## Run the Pre-trained Model on METR-LA
+Five GCN-GRU weights were evaluated: 0.00, 0.25, 0.50, 0.75 and 1.00.
 
-```bash
-# METR-LA
-python run_demo.py --config_filename=data/model/pretrained/METR-LA/config.yaml
+| Horizon | Best GCN-GRU weight | LSTM weight | MAE |
+|---|---:|---:|---:|
+| 15 min | 0.00 | 1.00 | 2.9673 |
+| 30 min | 0.00 | 1.00 | 3.5170 |
+| 60 min | 0.25 | 0.75 | 4.3098 |
 
-# PEMS-BAY
-python run_demo.py --config_filename=data/model/pretrained/PEMS-BAY/config.yaml
-```
+The fusion weights were selected using validation results only. This sweep used the earlier checkpoint pair, not the newer controlled checkpoints.
 
-The generated prediction of DCRNN is in `data/results/dcrnn_predictions`.
+The experiments were conducted under different conditions, so these results should not be interpreted as a fully controlled ranking across every model.
 
-## Model Training
+## 5. Repository Structure
 
-Here are commands for training the model on `METR-LA` and `PEMS-BAY` respectively.
+- `data/` - Local dataset and graph assets.
+- `split_ids/` - Training, validation and test issue IDs.
+- `baseline_results/` - Baseline experiment outputs.
+- `experiments_d1/` - Earlier experiment artifacts.
+- `experiments_d1_controlled/` - Controlled model checkpoints, epoch logs and validation metrics.
+- `experiments_d1_fusion_sweep/` - Fusion weight evaluation results.
+- `d1_lstm_controlled.py` - Controlled LSTM training script.
+- `d1_integrated_gat_gcngru.py` - Integrated GAT-GCN-GRU training script.
+- `d1_eval_controlled_validation.py` - Validation evaluation script.
+- `d1_fusion_weight_sweep.py` - Fusion weight evaluation script.
+- `T14_D1_runlog_submission.csv` - Experiment run history.
 
-```bash
-# METR-LA
-python dcrnn_train.py --config_filename=data/model/dcrnn_la.yaml
+## 6. Reproducibility
 
-# PEMS-BAY
-python dcrnn_train.py --config_filename=data/model/dcrnn_bay.yaml
-```
+The controlled checkpoints and their experiment logs are retained in `experiments_d1_controlled/`.
 
-### Training details and tensorboard links
+Validation metric files are retained alongside the corresponding experiment artifacts. The fusion sweep results are stored in `experiments_d1_fusion_sweep/fusion_weight_validation_metrics.csv`.
 
-With a single GTX 1080 Ti, each epoch takes around 5min for `METR-LA`, and 13 min for `PEMS-BAY` respectively. Here are example tensorboard links for [DCRNN on METR-LA](https://tensorboard.dev/experiment/ijwg04waSOWQ2Pj4mZ3tAg), [DCRNN on PEMS-BAY](https://tensorboard.dev/experiment/QzJtnMfgQJCQ7vc7wNJjxg), including training details and metrics over time.
+The experiment run history is recorded in `T14_D1_runlog_submission.csv`. Historical records are preserved, including their `test_scored` status.
 
-Note that, there is a chance of training loss explosion, one temporary workaround is to restart from the last saved model before the explosion, or to decrease the learning rate earlier in the learning rate schedule.
+The METR-LA dataset and sensor graph assets must be obtained separately. They are not included in the repository freeze.
 
-### Metric for different horizons and datasets
+Expected local data assets:
+- `data/metr-la.h5`
+- `data/sensor_graph/adj_mx.pkl`
 
-The following table summarizes the performance of DCRNN on two dataset with regards to different metrics and horizons (numbers are better than those reported in the paper due to bug fix in commit [2e4b8c8](https://github.com/liyaguang/DCRNN/commit/2e4b8c868fd410a1fb4a469f0995de6616115e03) on Oct 1, 2018).
+Do not rerun training scripts over existing checkpoints or experiment outputs. Use separate output paths when reproducing training.
 
-| Dataset  | Metric | 5min  | 15min | 30min | 60min  |
-| -------- | ------ | ----- | ----- | ----- | ------ |
-| METR-LA  | MAE    | 2.18  | 2.67  | 3.08  | 3.56   |
-|          | MAPE   | 5.17% | 6.84% | 8.38% | 10.30% |
-|          | RMSE   | 3.77  | 5.17  | 6.3   | 7.52   |
-| PEMS-BAY | MAE    | 0.85  | 1.31  | 1.66  | 1.98   |
-|          | MAPE   | 1.63% | 2.74% | 3.76% | 4.74%  |
-|          | RMSE   | 1.54  | 2.76  | 3.78  | 4.62   |
+## 7. Environment
 
-## Eval baseline methods
+The recorded experiment environment:
 
-```bash
-# METR-LA
-python -m scripts.eval_baseline_methods --traffic_reading_filename=data/metr-la.h5
-```
+- Python: 3.12.7
+- PyTorch: 2.11.0+cu128
+- NumPy: 2.2.6
+- h5py: 3.16.0
+- Pandas: 2.3.3
+- SciPy: 1.16.3
+- psutil: 7.2.2
+- statsmodels: 0.14.6
 
-More details are being added ...
+The existing `requirements.txt` belongs to the upstream DCRNN implementation and does not fully describe the dependencies of the newer PyTorch experiments.
 
-## Deploying DCRNN on Large Graphs with graph partitioning
+## 8. Limitations
 
-With graph partitioning, DCRNN has been successfully deployed to forecast the traffic of the entire California highway network with **11,160** traffic sensor locations simultaneously. The general idea is to partition the large highway network into a number of small networks, and trained them with a share-weight DCRNN simultaneously. The training process takes around 3 hours in a moderately sized GPU cluster, and the real-time inference can be run on traditional hardware such as CPUs.
+- Results reported in this README are validation results, not test results.
+- Historical experiments were conducted under different conditions.
+- The fusion sweep used earlier GCN-GRU and shared LSTM checkpoints.
+- The fusion sweep was validation-only inference; it did not train a new fusion model.
+- Validation performance does not guarantee equivalent performance on unseen test data.
 
-See the [paper](https://arxiv.org/pdf/1909.11197.pdf "GRAPH-PARTITIONING-BASED DIFFUSION CONVOLUTION RECURRENT NEURAL NETWORK FOR LARGE-SCALE TRAFFIC FORECASTING"), [slides](https://press3.mcs.anl.gov/atpesc/files/2019/08/ATPESC_2019_Track-8_11_8-9_435pm_Mallick-DCRNN_for_Traffic_Forecasting.pdf), and [video](https://www.youtube.com/watch?v=liJNNtJGTZU&list=PLGj2a3KTwhRapjzPcxSbo7FxcLOHkLcNt&index=10) by Tanwi Mallick et al. from Argonne National Laboratory for more information.
+## 9. Test-Set Status
 
-## DCRNN Applications
+The test partition remains unscored. Final model and experimental-condition choices must be locked and recorded before test-set evaluation.
 
-In addition to vehicle traffic forecasting, DCRNN and its variants have been applied in many important domains, including:
-
-- Neuroimaging: causal inference in brain networks. [S. Wein et al. A graph neural network framework for causal inference in brain networks. Scientific Reports, 2021](https://www.nature.com/articles/s41598-021-87411-8), GitHub [Repo](https://github.com/simonvino/DCRNN_brain_connectivity).
-- Air quality forecasting: [Y Lin et al. Exploiting spatiotemporal patterns for accurate air quality forecasting using deep learning. ACM SIGSPATIAL 2018](https://dl.acm.org/doi/10.1145/3274895.3274907).
-- Internet traffic forecasting: [D. Andreoletti et al. Network traffic prediction based on diffusion convolutional recurrent neural networks, INFOCOM 2019](https://ieeexplore.ieee.org/document/8845132).
-
-## Third-party re-implementations
-
-The Pytorch implementaion by [chnsh@](https://github.com/chnsh/) is available at [DCRNN-Pytorch](https://github.com/chnsh/DCRNN_PyTorch).
-
-## Citation
-
-If you find this repository, e.g., the code and the datasets, useful in your research, please cite the following paper:
-
-```
-@inproceedings{li2018dcrnn_traffic,
-  title={Diffusion Convolutional Recurrent Neural Network: Data-Driven Traffic Forecasting},
-  author={Li, Yaguang and Yu, Rose and Shahabi, Cyrus and Liu, Yan},
-  booktitle={International Conference on Learning Representations (ICLR '18)},
-  year={2018}
-}
-```
-
-
-## Team 14 - Card D1 Checkpoint
-
-### Dataset and split files
-This checkpoint uses METR-LA. The dataset is not included in the repository archive. Place metr-la.h5 inside data/.
-
-Reviewed issue-time split files are stored in split_ids/: train_ids.csv, validation_ids.csv, test_ids.csv.
-
-### Smoke test
-Run from the repository root:
-```bash
-python checkpoint_smoke.py --data data/metr-la.h5
-```
-This checks data loading, baseline, GCN+GRU, shared LSTM, CNN, graph attention, attention ablation, and fusion on a small subset. It is a pipeline check, not a full experiment. No test metrics are computed.
-
-Smoke-test output: T14_D1_smoke_log.txt.
+No test-set performance claim is made in this README.

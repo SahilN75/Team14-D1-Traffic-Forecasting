@@ -1,0 +1,2 @@
+seed,n_train,n_validation,epochs,updates,stop_reason,elapsed_s,cpu_s,peak_mem_mb,threads,workers,trainable_params,best_validation_mae_scaled,best_epoch
+22,3995,285,28,7000,early_stop,276.796,1110.328,1084.3,10,0,4707,0.37964046001434326,23

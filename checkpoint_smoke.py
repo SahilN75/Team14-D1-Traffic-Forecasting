@@ -17,7 +17,7 @@ import argparse
 import pickle
 import time
 from pathlib import Path
-
+from d1_paths import get_data_path
 import h5py
 import numpy as np
 import torch
@@ -160,7 +160,7 @@ def main():
 
     parser.add_argument(
         "--data",
-        default="data/metr-la.h5"
+        default=str(get_data_path())
     )
 
     parser.add_argument(

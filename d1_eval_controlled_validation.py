@@ -2,7 +2,7 @@
 import csv
 import pickle
 from pathlib import Path
-
+from d1_paths import get_data_path
 import h5py
 import numpy as np
 import torch
@@ -160,7 +160,7 @@ def main():
     root = Path(".").resolve()
     torch.set_num_threads(10)
 
-    data_path = root / "data" / "metr-la.h5"
+    data_path = get_data_path(root)
     split_dir = root / "split_ids"
     graph_path = root / "data" / "sensor_graph" / "adj_mx.pkl"
 

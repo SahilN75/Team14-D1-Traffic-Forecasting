@@ -10,7 +10,7 @@ import csv
 import pickle
 import time
 from pathlib import Path
-
+from d1_paths import get_data_path
 import h5py
 import numpy as np
 import torch
@@ -43,7 +43,7 @@ def load_issue_times(path):
 
 def main():
     root = Path(".").resolve()
-    data_path = root / "data" / "metr-la.h5"
+    data_path = get_data_path(root)
     split_dir = root / "split_ids"
     graph_path = root / "data" / "sensor_graph" / "adj_mx.pkl"
     checkpoint_path = root / "gcngru_best.pt"

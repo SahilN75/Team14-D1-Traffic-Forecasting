@@ -5,7 +5,7 @@ import os
 import random
 import time
 from pathlib import Path
-
+from d1_paths import get_data_path
 import h5py
 import numpy as np
 import psutil
@@ -56,7 +56,7 @@ def main():
     args = parser.parse_args()
 
     root = Path(args.root).resolve()
-    data_path = root / "data" / "metr-la.h5"
+    data_path = get_data_path(root)
     split_dir = root / "split_ids"
     output_dir = root / "experiments_d1_controlled"
     output_dir.mkdir(parents=True, exist_ok=True)

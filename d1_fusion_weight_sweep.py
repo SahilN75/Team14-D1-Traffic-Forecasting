@@ -1,7 +1,7 @@
 import csv
 import pickle
 from pathlib import Path
-
+from d1_paths import get_data_path
 import h5py
 import numpy as np
 import torch
@@ -69,7 +69,7 @@ def calculate_metrics(pred, truth, mask, mean, std):
 def main():
     root = Path(__file__).resolve().parent
     output = root / "experiments_d1_fusion_sweep"
-
+    data_path = get_data_path(root)
     if output.exists():
         raise FileExistsError(
             f"{output} already exists. Nothing was overwritten."

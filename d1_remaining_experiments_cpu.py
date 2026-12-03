@@ -20,7 +20,7 @@ import pickle
 import random
 import time
 from pathlib import Path
-
+from d1_paths import get_data_path
 import h5py
 import numpy as np
 import psutil
@@ -189,7 +189,7 @@ def main():
     outdir = root / "experiments_d1_cpu"
     outdir.mkdir(exist_ok=True)
 
-    data_path = root / "data" / "metr-la.h5"
+    data_path = get_data_path(root)
     graph_path = root / "data" / "sensor_graph" / "adj_mx.pkl"
     train_path = root / "split_ids" / "train_ids.csv"
     val_path = root / "split_ids" / "validation_ids.csv"

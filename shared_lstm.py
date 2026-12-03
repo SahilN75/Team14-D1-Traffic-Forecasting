@@ -3,7 +3,7 @@ import csv
 import time
 import os
 from pathlib import Path
-
+from d1_paths import get_data_path
 import h5py
 import numpy as np
 import torch
@@ -96,7 +96,7 @@ def main():
     args = parser.parse_args()
 
     root = Path(args.root).resolve()
-    data_path = root / "data" / "metr-la.h5"
+    data_path = get_data_path(root)
     output_dir = root / "baseline_results"
     output_dir.mkdir(parents=True, exist_ok=True)
 

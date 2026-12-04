@@ -111,3 +111,6 @@ data/T14_D1_metr-la.csv
 T14_D1_repo_checkpoint.zip
 T14_D1_runlog_clean.csv
 conda_error.txt
+
+!T14_D1_Submission/post_freeze_evaluation/recovered_checkpoints/
+!T14_D1_Submission/post_freeze_evaluation/recovered_checkpoints/*.pt

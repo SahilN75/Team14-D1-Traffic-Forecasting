@@ -176,7 +176,7 @@ def write_csv(path, rows, fields):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--root", default=".")
-    parser.add_argument("--device", choices=("auto", "cpu", "cuda"), default="auto")
+    parser.add_argument("--device", choices=("auto", "cpu", "cuda"), default="cpu")
     parser.add_argument("--threads", type=int, default=10)
     parser.add_argument("--max-epochs", type=int, default=30)
     parser.add_argument("--max-minutes", type=float, default=30.0)

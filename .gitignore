@@ -111,3 +111,6 @@ data/T14_D1_metr-la.csv
 T14_D1_repo_checkpoint.zip
 T14_D1_runlog_clean.csv
 conda_error.txt
+# Explicitly include the two D1 checkpoints required for reproducibility
+!gcngru_best.pt
+!experiments_d1_cpu/cnn2d_best.pt

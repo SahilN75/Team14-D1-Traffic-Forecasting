@@ -1,4 +1,15 @@
-﻿# Team 14 - Card D1: Deep Learning Traffic Forecasting
+# Team 14 - Card D1: Deep Learning Traffic Forecasting
+
+## Quick start — safe checkpoint smoke test
+
+From the repository root, run:
+
+```powershell
+python checkpoint_smoke.py
+```
+
+This loads the hash-verified retained GCN-GRU and CNN checkpoints and performs small validation and test-input inference only. It does **not** train models, load test labels, calculate test metrics, or modify checkpoints. See `T14_D1_Submission/reproducibility/d1_real_model_smoke.py` for the implementation.
+
 
 ## 1. Project Overview
 
@@ -26,7 +37,7 @@ The objective is to forecast traffic conditions at three future horizons: 15, 30
 
 Split files are stored in the `split_ids/` directory. The partitions were checked for overlap and have zero overlapping issue IDs.
 
-Normalization statistics are derived from training data. The test partition remains unscored and is reserved for final evaluation.
+Normalization statistics are derived from training data. At the original submission freeze, the test partition was reserved and unscored. Its subsequent post-freeze evaluation is documented separately.
 
 ## 3. Models and Experiments
 
@@ -149,11 +160,11 @@ The recorded experiment environment:
 - psutil: 7.2.2
 - statsmodels: 0.14.6
 
-The existing `requirements.txt` belongs to the upstream DCRNN implementation and does not fully describe the dependencies of the newer PyTorch experiments.
+`requirements.txt` lists the dependencies used by the retained D1 scripts, including PyTorch, h5py and psutil. The original upstream DCRNN environment is reference material and is not the environment used for the reported PyTorch experiments.
 
 ## 8. Limitations
 
-- Results reported in this README are validation results, not test results.
+- Results in Sections 4 and 5 are validation results. Final test results are documented in the post-freeze evaluation artifacts.
 - Historical experiments were conducted under different conditions.
 - The fusion sweep used earlier GCN-GRU and shared LSTM checkpoints.
 - The fusion sweep was validation-only inference; it did not train a new fusion model.
@@ -161,6 +172,4 @@ The existing `requirements.txt` belongs to the upstream DCRNN implementation and
 
 ## 9. Test-Set Status
 
-The test partition remains unscored. Final model and experimental-condition choices must be locked and recorded before test-set evaluation.
-
-No test-set performance claim is made in this README.
+The test partition was kept unscored during the original submission freeze. A subsequent locked post-freeze evaluation was conducted using the frozen models and is documented separately. No model retraining or test-based model selection was performed.

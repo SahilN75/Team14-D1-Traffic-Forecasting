@@ -9,7 +9,7 @@ import numpy as np
 import torch
 from torch import nn
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "experiments_d1_corrected_fusion"
 GCN_PATH = ROOT / "gcngru_best.pt"
 LSTM_PATH = ROOT / "experiments_d1_controlled" / "lstm_seed22_best.pt"
